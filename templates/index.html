@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🔐 Network IDS – UNB CICIDS</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #21262d;
+      --border: #30363d;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --blue: #3498db;
+      --yellow: #f1c40f;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header .icon { font-size: 2rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .badge {
+      margin-left: auto;
+      background: rgba(46,204,113,0.15);
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ── Layout ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .tab {
+      padding: 10px 24px;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+    .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    input[type=number], input[type=file], select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type=number]:focus, select:focus { border-color: var(--blue); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: #2980b9; transform: translateY(-1px); }
+    .btn-success { background: var(--green); color: white; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── Result Panel ── */
+    #result-panel {
+      display: none;
+      margin-top: 20px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .result-header {
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .result-icon { font-size: 2.5rem; }
+    .result-label { font-size: 1.5rem; font-weight: 800; }
+    .result-sub { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+    .result-safe { background: linear-gradient(135deg, #1a3a2a, #1f4a30); border: 1px solid var(--green); }
+    .result-attack { background: linear-gradient(135deg, #3a1a1a, #4a1f1f); border: 1px solid var(--red); }
+
+    .result-body { padding: 16px 24px 20px; background: var(--surface2); }
+    .confidence-bar { height: 8px; border-radius: 4px; background: var(--border); margin-top: 8px; overflow: hidden; }
+    .confidence-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+    .fill-safe { background: linear-gradient(90deg, var(--green), #27ae60); }
+    .fill-attack { background: linear-gradient(90deg, var(--red), #c0392b); }
+
+    /* ── Stats ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.8rem; font-weight: 800; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── CSV Results Table ── */
+    .results-table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: var(--surface2); padding: 10px 14px; text-align: left; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: var(--surface2); }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .tag-safe { background: rgba(46,204,113,0.15); color: var(--green); border: 1px solid rgba(46,204,113,0.3); }
+    .tag-attack { background: rgba(231,76,60,0.15); color: var(--red); border: 1px solid rgba(231,76,60,0.3); }
+
+    /* ── Info Panel ── */
+    .info-block {
+      background: var(--surface2);
+      border-left: 3px solid var(--blue);
+      border-radius: 4px;
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    /* ── Loader ── */
+    .loader {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Notification ── */
+    .notif {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 20px;
+      font-size: 0.85rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      z-index: 999;
+    }
+    .notif.show { opacity: 1; transform: translateY(0); }
+
+    .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .flex { display: flex; align-items: center; gap: 10px; }
+    .ml-auto { margin-left: auto; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🔐</div>
+  <div>
+    <h1>Network Intrusion Detection System</h1>
+    <p>UNB CICIDS Dataset · Random Forest Classifier · Real-Time</p>
+  </div>
+  <div class="badge"><span class="dot"></span> Model Active</div>
+</header>
+
+<div class="container">
+
+  <!-- Stats Row -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num" style="color: var(--blue)">78</div>
+      <div class="stat-label">Network Features</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color: var(--green)">99.99%</div>
+      <div class="stat-label">Model Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color: var(--yellow)">225K+</div>
+      <div class="stat-label">Training Samples</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('manual')">🔬 Manual Input</div>
+    <div class="tab" onclick="switchTab('csv')">📂 CSV Upload</div>
+    <div class="tab" onclick="switchTab('api')">⚡ API Docs</div>
+  </div>
+
+  <!-- ══ TAB 1: Manual ══ -->
+  <div id="tab-manual" class="tab-content active">
+    <div class="grid">
+      <!-- Input Form -->
+      <div class="card">
+        <div class="card-title">📡 Input Traffic Jaringan</div>
+        <div class="info-block">
+          Masukkan nilai fitur dari satu flow jaringan. Klik <strong>Load Contoh</strong> untuk mengisi data sample otomatis.
+        </div>
+
+        <div class="flex mt-4" style="margin-bottom: 16px;">
+          <button class="btn btn-outline" onclick="loadSample('benign')">✅ Contoh BENIGN</button>
+          <button class="btn btn-outline" onclick="loadSample('ddos')">⚠️ Contoh DDoS</button>
+        </div>
+
+        <div class="section-title">Fitur Utama (L3–L5)</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Destination Port</label>
+            <input type="number" id="f_dest_port" value="443" />
+          </div>
+          <div class="form-group">
+            <label>Flow Duration (µs)</label>
+            <input type="number" id="f_flow_dur" value="5000000" />
+          </div>
+          <div class="form-group">
+            <label>Total Fwd Packets</label>
+            <input type="number" id="f_fwd_pkt" value="10" />
+          </div>
+          <div class="form-group">
+            <label>Total Bwd Packets</label>
+            <input type="number" id="f_bwd_pkt" value="8" />
+          </div>
+          <div class="form-group">
+            <label>Flow Bytes/s</label>
+            <input type="number" id="f_bytes_s" value="1600" />
+          </div>
+          <div class="form-group">
+            <label>Flow Packets/s</label>
+            <input type="number" id="f_pkts_s" value="3.6" />
+          </div>
+          <div class="form-group">
+            <label>Flow IAT Mean (µs)</label>
+            <input type="number" id="f_iat_mean" value="500000" />
+          </div>
+          <div class="form-group">
+            <label>SYN Flag Count</label>
+            <input type="number" id="f_syn" value="1" />
+          </div>
+          <div class="form-group">
+            <label>ACK Flag Count</label>
+            <input type="number" id="f_ack" value="8" />
+          </div>
+          <div class="form-group">
+            <label>Total Fwd Bytes</label>
+            <input type="number" id="f_fwd_bytes" value="5000" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="predict-btn" onclick="predict()" style="width:100%; justify-content: center; margin-top: 8px;">
+          🔍 Deteksi Sekarang
+        </button>
+
+        <!-- Result -->
+        <div id="result-panel">
+          <div class="result-header" id="result-header">
+            <div class="result-icon" id="result-icon"></div>
+            <div>
+              <div class="result-label" id="result-label"></div>
+              <div class="result-sub" id="result-sub"></div>
+            </div>
+          </div>
+          <div class="result-body">
+            <div class="flex">
+              <span style="font-size:0.82rem; color:var(--muted)">Confidence</span>
+              <span id="conf-text" style="margin-left:auto; font-weight: 700; font-size: 0.9rem;"></span>
+            </div>
+            <div class="confidence-bar mt-4">
+              <div class="confidence-fill" id="conf-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info sidebar -->
+      <div>
+        <div class="card" style="margin-bottom: 20px;">
+          <div class="card-title">📊 Label Reference</div>
+          <div style="margin-bottom: 12px;">
+            <div class="tag tag-safe" style="margin-bottom: 8px; display: inline-flex;">✅ BENIGN</div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-top: 6px;">Traffic jaringan normal. Flow rate rendah, packet count normal, flag pattern wajar.</p>
+          </div>
+          <div>
+            <div class="tag tag-attack" style="margin-bottom: 8px; display: inline-flex;">⚠️ DDoS</div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-top: 6px;">Serangan Distributed Denial of Service. Ciri: flow rate sangat tinggi, banyak SYN tanpa ACK, packet flood.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🧠 Model Info</div>
+          <table style="width: 100%; font-size: 0.82rem;">
+            <tr><td style="color: var(--muted); padding: 5px 0;">Algorithm</td><td style="font-weight: 600;">Random Forest</td></tr>
+            <tr><td style="color: var(--muted); padding: 5px 0;">Trees</td><td style="font-weight: 600;">100 estimators</td></tr>
+            <tr><td style="color: var(--muted); padding: 5px 0;">Dataset</td><td style="font-weight: 600;">UNB CICIDS Friday</td></tr>
+            <tr><td style="color: var(--muted); padding: 5px 0;">Classes</td><td style="font-weight: 600;">BENIGN, DDoS</td></tr>
+            <tr><td style="color: var(--muted); padding: 5px 0;">Train split</td><td style="font-weight: 600;">80% / 20%</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: CSV Upload ══ -->
+  <div id="tab-csv" class="tab-content">
+    <div class="card">
+      <div class="card-title">📂 Batch Prediction via CSV</div>
+      <div class="info-block">
+        Upload file CSV (format sama dengan Friday.csv). Model akan memprediksi setiap baris secara batch. Hasilnya ditampilkan dalam tabel.
+      </div>
+
+      <div class="form-group">
+        <label>Pilih File CSV</label>
+        <input type="file" id="csv-file" accept=".csv" />
+      </div>
+
+      <button class="btn btn-primary" onclick="predictCSV()" id="csv-btn">
+        🚀 Proses CSV
+      </button>
+
+      <div id="csv-stats" style="display:none; margin-top: 20px;">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="csv-total" style="color: var(--blue)">-</div>
+            <div class="stat-label">Total Rows</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="csv-benign" style="color: var(--green)">-</div>
+            <div class="stat-label">BENIGN</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="csv-attack" style="color: var(--red)">-</div>
+            <div class="stat-label">DDoS Attack</div>
+          </div>
+        </div>
+
+        <div class="results-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Prediction</th>
+                <th>Confidence</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="csv-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 3: API Docs ══ -->
+  <div id="tab-api" class="tab-content">
+    <div class="card">
+      <div class="card-title">⚡ REST API Documentation</div>
+
+      <div class="section-title">POST /predict</div>
+      <div class="info-block">
+        Kirim data fitur satu flow untuk mendapat prediksi real-time.
+      </div>
+      <pre style="background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.8rem; overflow-x: auto; line-height: 1.7;">
+<span style="color:#f1c40f">POST</span> /predict
+Content-Type: application/json
+
+{
+  "features": {
+    " Destination Port": 80,
+    " Flow Duration": 100,
+    "Flow Bytes/s": 300000000,
+    " Flow Packets/s": 5000000,
+    " SYN Flag Count": 500,
+    " ACK Flag Count": 0
+    <span style="color: var(--muted)">// ... semua 78 fitur (optional, sisanya 0)</span>
+  }
+}
+
+<span style="color:#2ecc71">RESPONSE:</span>
+{
+  "label": "DDoS",
+  "confidence": 99.87,
+  "is_attack": true,
+  "status": "success"
+}</pre>
+
+      <div class="section-title" style="margin-top: 20px;">POST /predict_csv</div>
+      <div class="info-block">Upload file CSV untuk batch prediction.</div>
+      <pre style="background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.8rem; overflow-x: auto; line-height: 1.7;">
+<span style="color:#f1c40f">POST</span> /predict_csv
+Content-Type: multipart/form-data
+Body: file=&lt;your_file.csv&gt;
+
+<span style="color:#2ecc71">RESPONSE:</span>
+{
+  "status": "success",
+  "total": 1000,
+  "attack_count": 350,
+  "benign_count": 650,
+  "results": [ ... ]
+}</pre>
+
+      <div class="section-title" style="margin-top: 20px;">GET /api/sample</div>
+      <div class="info-block">Dapatkan contoh feature values untuk testing.</div>
+      <button class="btn btn-outline" onclick="fetchSample()">▶ Try it</button>
+      <pre id="sample-output" style="display:none; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.78rem; overflow-x: auto; margin-top: 12px;"></pre>
+    </div>
+  </div>
+
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+  // ── Tab switching ──
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['manual','csv','api'][i] === name);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  // ── Notification ──
+  function notify(msg, type='info') {
+    const el = document.getElementById('notif');
+    el.textContent = msg;
+    el.style.borderColor = type === 'error' ? 'var(--red)' : 'var(--blue)';
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // ── Load sample data ──
+  async function loadSample(type) {
+    const r = await fetch('/api/sample');
+    const data = await r.json();
+    const s = type === 'benign' ? data.benign_example : data.ddos_example;
+
+    document.getElementById('f_dest_port').value = s[' Destination Port'] || 0;
+    document.getElementById('f_flow_dur').value  = s[' Flow Duration'] || 0;
+    document.getElementById('f_fwd_pkt').value   = s[' Total Fwd Packets'] || 0;
+    document.getElementById('f_bwd_pkt').value   = s[' Total Backward Packets'] || 0;
+    document.getElementById('f_bytes_s').value   = s['Flow Bytes/s'] || 0;
+    document.getElementById('f_pkts_s').value    = s[' Flow Packets/s'] || 0;
+    document.getElementById('f_iat_mean').value  = s[' Flow IAT Mean'] || 0;
+    document.getElementById('f_syn').value       = s[' SYN Flag Count'] || 0;
+    document.getElementById('f_ack').value       = s[' ACK Flag Count'] || 0;
+    document.getElementById('f_fwd_bytes').value = s['Total Length of Fwd Packets'] || 0;
+
+    notify(`✅ Sample ${type.toUpperCase()} dimuat`);
+  }
+
+  // ── Manual Predict ──
+  async function predict() {
+    const btn = document.getElementById('predict-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span> Memproses...';
+
+    const features = {
+      ' Destination Port':            +document.getElementById('f_dest_port').value,
+      ' Flow Duration':               +document.getElementById('f_flow_dur').value,
+      ' Total Fwd Packets':           +document.getElementById('f_fwd_pkt').value,
+      ' Total Backward Packets':      +document.getElementById('f_bwd_pkt').value,
+      'Total Length of Fwd Packets':  +document.getElementById('f_fwd_bytes').value,
+      'Flow Bytes/s':                 +document.getElementById('f_bytes_s').value,
+      ' Flow Packets/s':              +document.getElementById('f_pkts_s').value,
+      ' Flow IAT Mean':               +document.getElementById('f_iat_mean').value,
+      ' SYN Flag Count':              +document.getElementById('f_syn').value,
+      ' ACK Flag Count':              +document.getElementById('f_ack').value,
+    };
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ features })
+      });
+      const data = await res.json();
+
+      const panel = document.getElementById('result-panel');
+      const header = document.getElementById('result-header');
+      panel.style.display = 'block';
+
+      if (data.is_attack) {
+        panel.className = '';
+        header.className = 'result-header result-attack';
+        document.getElementById('result-icon').textContent = '🚨';
+        document.getElementById('result-label').textContent = data.label;
+        document.getElementById('result-sub').textContent = 'Serangan terdeteksi! Segera investigasi traffic ini.';
+        document.getElementById('conf-bar').className = 'confidence-fill fill-attack';
+      } else {
+        panel.className = '';
+        header.className = 'result-header result-safe';
+        document.getElementById('result-icon').textContent = '✅';
+        document.getElementById('result-label').textContent = data.label;
+        document.getElementById('result-sub').textContent = 'Traffic jaringan normal. Tidak ada ancaman terdeteksi.';
+        document.getElementById('conf-bar').className = 'confidence-fill fill-safe';
+      }
+
+      document.getElementById('conf-text').textContent = data.confidence + '%';
+      document.getElementById('conf-bar').style.width = data.confidence + '%';
+
+    } catch (e) {
+      notify('❌ Error: ' + e.message, 'error');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🔍 Deteksi Sekarang';
+  }
+
+  // ── CSV Predict ──
+  async function predictCSV() {
+    const file = document.getElementById('csv-file').files[0];
+    if (!file) { notify('⚠️ Pilih file CSV terlebih dahulu', 'error'); return; }
+
+    const btn = document.getElementById('csv-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span> Memproses CSV...';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/predict_csv', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      document.getElementById('csv-stats').style.display = 'block';
+      document.getElementById('csv-total').textContent = data.total.toLocaleString();
+      document.getElementById('csv-benign').textContent = data.benign_count.toLocaleString();
+      document.getElementById('csv-attack').textContent = data.attack_count.toLocaleString();
+
+      const tbody = document.getElementById('csv-table-body');
+      tbody.innerHTML = '';
+      data.results.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="color: var(--muted)">#${row.row}</td>
+          <td><strong>${row.label}</strong></td>
+          <td>${row.confidence}%</td>
+          <td>
+            <span class="tag ${row.is_attack ? 'tag-attack' : 'tag-safe'}">
+              ${row.is_attack ? '⚠️ Attack' : '✅ Normal'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      notify(`✅ ${data.total} baris diproses`);
+    } catch (e) {
+      notify('❌ Error: ' + e.message, 'error');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🚀 Proses CSV';
+  }
+
+  // ── API Sample ──
+  async function fetchSample() {
+    const r = await fetch('/api/sample');
+    const data = await r.json();
+    const el = document.getElementById('sample-output');
+    el.style.display = 'block';
+    el.textContent = JSON.stringify(data, null, 2);
+  }
+</script>
+</body>
+</html>
