@@ -290,43 +290,43 @@
         <div class="form-grid">
           <div class="form-group">
             <label>Destination Port</label>
-            <input type="number" id="f_dest_port" value="443" />
+            <input type="number" id="f_dest_port" value="443" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Flow Duration (µs)</label>
-            <input type="number" id="f_flow_dur" value="5000000" />
+            <input type="number" id="f_flow_dur" value="5000000" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Total Fwd Packets</label>
-            <input type="number" id="f_fwd_pkt" value="10" />
+            <input type="number" id="f_fwd_pkt" value="10" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Total Bwd Packets</label>
-            <input type="number" id="f_bwd_pkt" value="8" />
+            <input type="number" id="f_bwd_pkt" value="8" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Flow Bytes/s</label>
-            <input type="number" id="f_bytes_s" value="1600" />
+            <input type="number" id="f_bytes_s" value="1600" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Flow Packets/s</label>
-            <input type="number" id="f_pkts_s" value="3.6" />
+            <input type="number" id="f_pkts_s" value="3.6" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Flow IAT Mean (µs)</label>
-            <input type="number" id="f_iat_mean" value="500000" />
+            <input type="number" id="f_iat_mean" value="500000" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>SYN Flag Count</label>
-            <input type="number" id="f_syn" value="1" />
+            <input type="number" id="f_syn" value="1" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>ACK Flag Count</label>
-            <input type="number" id="f_ack" value="8" />
+            <input type="number" id="f_ack" value="8" oninput="window._currentSample=null"/>
           </div>
           <div class="form-group">
             <label>Total Fwd Bytes</label>
-            <input type="number" id="f_fwd_bytes" value="5000" />
+            <input type="number" id="f_fwd_bytes" value="5000" oninput="window._currentSample=null"/>
           </div>
         </div>
 
@@ -518,18 +518,21 @@ Body: file=&lt;your_file.csv&gt;
     const data = await r.json();
     const s = type === 'benign' ? data.benign_example : data.ddos_example;
 
-    document.getElementById('f_dest_port').value = s[' Destination Port'] || 0;
-    document.getElementById('f_flow_dur').value  = s[' Flow Duration'] || 0;
-    document.getElementById('f_fwd_pkt').value   = s[' Total Fwd Packets'] || 0;
-    document.getElementById('f_bwd_pkt').value   = s[' Total Backward Packets'] || 0;
-    document.getElementById('f_bytes_s').value   = s['Flow Bytes/s'] || 0;
-    document.getElementById('f_pkts_s').value    = s[' Flow Packets/s'] || 0;
-    document.getElementById('f_iat_mean').value  = s[' Flow IAT Mean'] || 0;
-    document.getElementById('f_syn').value       = s[' SYN Flag Count'] || 0;
-    document.getElementById('f_ack').value       = s[' ACK Flag Count'] || 0;
-    document.getElementById('f_fwd_bytes').value = s['Total Length of Fwd Packets'] || 0;
+    document.getElementById('f_dest_port').value = s[' Destination Port'] ?? 0;
+    document.getElementById('f_flow_dur').value  = s[' Flow Duration'] ?? 0;
+    document.getElementById('f_fwd_pkt').value   = s[' Total Fwd Packets'] ?? 0;
+    document.getElementById('f_bwd_pkt').value   = s[' Total Backward Packets'] ?? 0;
+    document.getElementById('f_bytes_s').value   = s['Flow Bytes/s'] ?? 0;
+    document.getElementById('f_pkts_s').value    = s[' Flow Packets/s'] ?? 0;
+    document.getElementById('f_iat_mean').value  = s[' Flow IAT Mean'] ?? 0;
+    document.getElementById('f_syn').value       = s[' SYN Flag Count'] ?? 0;
+    document.getElementById('f_ack').value       = s[' ACK Flag Count'] ?? 0;
+    document.getElementById('f_fwd_bytes').value = s['Total Length of Fwd Packets'] ?? 0;
 
-    notify(`✅ Sample ${type.toUpperCase()} dimuat`);
+    // Store full sample so predict() sends all 78 features
+    window._currentSample = s;
+
+    notify(`✅ Sample ${type.toUpperCase()} dimuat — semua 78 fitur terisi`);
   }
 
   // ── Manual Predict ──
@@ -538,18 +541,36 @@ Body: file=&lt;your_file.csv&gt;
     btn.disabled = true;
     btn.innerHTML = '<span class="loader"></span> Memproses...';
 
-    const features = {
-      ' Destination Port':            +document.getElementById('f_dest_port').value,
-      ' Flow Duration':               +document.getElementById('f_flow_dur').value,
-      ' Total Fwd Packets':           +document.getElementById('f_fwd_pkt').value,
-      ' Total Backward Packets':      +document.getElementById('f_bwd_pkt').value,
-      'Total Length of Fwd Packets':  +document.getElementById('f_fwd_bytes').value,
-      'Flow Bytes/s':                 +document.getElementById('f_bytes_s').value,
-      ' Flow Packets/s':              +document.getElementById('f_pkts_s').value,
-      ' Flow IAT Mean':               +document.getElementById('f_iat_mean').value,
-      ' SYN Flag Count':              +document.getElementById('f_syn').value,
-      ' ACK Flag Count':              +document.getElementById('f_ack').value,
-    };
+    // If a full sample was loaded via button, send all its features
+    // Otherwise build from the visible form fields only
+    let features;
+    if (window._currentSample) {
+      features = { ...window._currentSample };
+      // Override with whatever the user may have edited in the form
+      features[' Destination Port']           = +document.getElementById('f_dest_port').value;
+      features[' Flow Duration']              = +document.getElementById('f_flow_dur').value;
+      features[' Total Fwd Packets']          = +document.getElementById('f_fwd_pkt').value;
+      features[' Total Backward Packets']     = +document.getElementById('f_bwd_pkt').value;
+      features['Total Length of Fwd Packets'] = +document.getElementById('f_fwd_bytes').value;
+      features['Flow Bytes/s']                = +document.getElementById('f_bytes_s').value;
+      features[' Flow Packets/s']             = +document.getElementById('f_pkts_s').value;
+      features[' Flow IAT Mean']              = +document.getElementById('f_iat_mean').value;
+      features[' SYN Flag Count']             = +document.getElementById('f_syn').value;
+      features[' ACK Flag Count']             = +document.getElementById('f_ack').value;
+    } else {
+      features = {
+        ' Destination Port':            +document.getElementById('f_dest_port').value,
+        ' Flow Duration':               +document.getElementById('f_flow_dur').value,
+        ' Total Fwd Packets':           +document.getElementById('f_fwd_pkt').value,
+        ' Total Backward Packets':      +document.getElementById('f_bwd_pkt').value,
+        'Total Length of Fwd Packets':  +document.getElementById('f_fwd_bytes').value,
+        'Flow Bytes/s':                 +document.getElementById('f_bytes_s').value,
+        ' Flow Packets/s':              +document.getElementById('f_pkts_s').value,
+        ' Flow IAT Mean':               +document.getElementById('f_iat_mean').value,
+        ' SYN Flag Count':              +document.getElementById('f_syn').value,
+        ' ACK Flag Count':              +document.getElementById('f_ack').value,
+      };
+    }
 
     try {
       const res = await fetch('/predict', {
